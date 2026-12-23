@@ -43,6 +43,8 @@ export class MicrodataRdfParser extends Transform implements RDF.Sink<EventEmitt
   private readonly util: Util;
   private readonly defaultGraph?: RDF.Quad_Graph;
   private readonly parser: HtmlParser;
+  // Retains incomplete characters at the end of a chunk until the next chunk arrives
+  private readonly decoder = new TextDecoder();
   private readonly htmlParseListener?: IHtmlParseListener;
   private readonly vocabRegistry: IVocabRegistry;
 
@@ -98,17 +100,17 @@ export class MicrodataRdfParser extends Transform implements RDF.Sink<EventEmitt
 
   // eslint-disable-next-line ts/naming-convention
   public _transform(
-    chunk: string | Buffer,
+    chunk: Buffer,
     encoding: BufferEncoding,
     callback: (error?: Error | null) => void,
   ): void {
-    this.parser.write(chunk.toString());
+    this.parser.write(this.decoder.decode(chunk, { stream: true }));
     callback();
   }
 
   // eslint-disable-next-line ts/naming-convention
   public _flush(callback: (error?: Error | null) => void): void {
-    this.parser.end();
+    this.parser.end(this.decoder.decode());
     callback();
   }
 
